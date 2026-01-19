@@ -500,10 +500,7 @@ All scenes use a consistent, attractive color palette:
 - [ ] Parallel rendering (multithreading)
 - [ ] More material types (metallic, rough, etc.)
 
-## License
-
-This project is part of the 42/reboot01 curriculum.
 
 ## Author
 
-Created as part of the rt (ray tracer) project at reboot01.
+dalhayki
