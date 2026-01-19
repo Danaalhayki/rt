@@ -1,0 +1,129 @@
+use crate::math::{Color, Ray};
+use crate::ray::{HitRecord, Material};
+use crate::scene::Scene;
+
+pub struct RayTracer {
+    pub max_depth: usize,
+    pub enable_reflection: bool,
+    pub enable_refraction: bool,
+}
+
+impl RayTracer {
+    pub fn new() -> Self {
+        Self {
+            max_depth: 5,
+            enable_reflection: false,
+            enable_refraction: false,
+        }
+    }
+
+    pub fn with_reflection(mut self, enable: bool) -> Self {
+        self.enable_reflection = enable;
+        self
+    }
+
+    pub fn with_refraction(mut self, enable: bool) -> Self {
+        self.enable_refraction = enable;
+        self
+    }
+
+    pub fn trace(&self, ray: &Ray, scene: &Scene, depth: usize) -> Color {
+        if depth >= self.max_depth {
+            return Color::rgb(0.0, 0.0, 0.0);
+        }
+
+        if let Some(hit) = scene.hit(ray, 0.001, f64::INFINITY) {
+            let mut color = self.compute_lighting(&hit, scene);
+
+            // Handle reflection
+            if self.enable_reflection {
+                if let Material::Reflective { reflectivity, .. } = hit.material {
+                    if reflectivity > 0.0 {
+                        let reflected = ray.direction.reflect(hit.normal);
+                        let reflected_ray = Ray::new(hit.point + hit.normal * 0.001, reflected);
+                        let reflected_color = self.trace(&reflected_ray, scene, depth + 1);
+                        color = color * (1.0 - reflectivity) + reflected_color * reflectivity;
+                    }
+                }
+            }
+
+            // Handle refraction
+            if self.enable_refraction {
+                if let Material::Refractive { ior, .. } = hit.material {
+                    let refraction_color = self.compute_refraction(ray, &hit, scene, ior, depth);
+                    color = color * 0.7 + refraction_color * 0.3;
+                }
+            }
+
+            // Clamp final color
+            Color::new(
+                color.x.min(255.0).max(0.0),
+                color.y.min(255.0).max(0.0),
+                color.z.min(255.0).max(0.0),
+            )
+        } else {
+            // Enhanced background color (clearer sky blue)
+            Color::rgb(200.0, 230.0, 255.0) * 0.4
+        }
+    }
+
+    fn compute_lighting(&self, hit: &HitRecord, scene: &Scene) -> Color {
+        let mut color = hit.color * scene.ambient_light;
+
+        for light in &scene.lights {
+            let light_dir = light.position - hit.point;
+            let distance = light_dir.length();
+            let light_dir_norm = light_dir / distance;
+
+            // Check for shadows
+            if scene.is_in_shadow(hit.point, light.position) {
+                continue;
+            }
+
+            // Improved diffuse lighting calculation
+            let diffuse = hit.normal.dot(light_dir_norm).max(0.0);
+            // Better distance attenuation
+            let attenuation = 1.0 / (1.0 + 0.1 * distance + 0.01 * distance * distance);
+            let light_intensity = light.intensity * attenuation * diffuse;
+            
+            // Normalize light color contribution (0-1 range)
+            let light_factor = light_intensity / 255.0;
+            let light_contribution = light.color * light_factor;
+
+            // Add light contribution to color (component-wise)
+            color = color + hit.color.hadamard(light_contribution);
+        }
+
+        // Clamp color values to valid range
+        Color::new(
+            color.x.min(255.0).max(0.0),
+            color.y.min(255.0).max(0.0),
+            color.z.min(255.0).max(0.0),
+        )
+    }
+
+    fn compute_refraction(
+        &self,
+        ray: &Ray,
+        hit: &HitRecord,
+        scene: &Scene,
+        ior: f64,
+        depth: usize,
+    ) -> Color {
+        let cos_theta = (-ray.direction).dot(hit.normal).min(1.0);
+        let sin_theta = (1.0 - cos_theta * cos_theta).sqrt();
+
+        let cannot_refract = ior * sin_theta > 1.0;
+        let direction = if cannot_refract {
+            ray.direction.reflect(hit.normal)
+        } else {
+            let r_out_perp = (ray.direction + hit.normal * cos_theta) * ior;
+            let r_out_parallel = hit.normal * -(1.0 - r_out_perp.length_squared()).abs().sqrt();
+            r_out_perp + r_out_parallel
+        };
+
+        let refracted_ray = Ray::new(hit.point - hit.normal * 0.001, direction);
+        self.trace(&refracted_ray, scene, depth + 1)
+    }
+}
+

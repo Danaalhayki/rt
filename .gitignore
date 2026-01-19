@@ -1,0 +1,8 @@
+/target
+Cargo.lock
+*.ppm
+*.png
+*.jpg
+.DS_Store
+
+
