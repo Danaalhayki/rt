@@ -33,7 +33,7 @@ impl RayTracer {
         }
 
         if let Some(hit) = scene.hit(ray, 0.001, f64::INFINITY) {
-            let mut color = self.compute_lighting(&hit, scene);
+            let mut color = self.compute_lighting(&hit, scene, ray);
 
             // Handle reflection
             if self.enable_reflection {
@@ -62,12 +62,12 @@ impl RayTracer {
                 color.z.min(255.0).max(0.0),
             )
         } else {
-            // Enhanced background color (clearer sky blue)
-            Color::rgb(200.0, 230.0, 255.0) * 0.4
+            // Consistent attractive background color (soft sky blue)
+            Color::rgb(210.0, 235.0, 255.0) * 0.45
         }
     }
 
-    fn compute_lighting(&self, hit: &HitRecord, scene: &Scene) -> Color {
+    fn compute_lighting(&self, hit: &HitRecord, scene: &Scene, ray: &Ray) -> Color {
         let mut color = hit.color * scene.ambient_light;
 
         for light in &scene.lights {
@@ -75,19 +75,41 @@ impl RayTracer {
             let distance = light_dir.length();
             let light_dir_norm = light_dir / distance;
 
-            // Check for shadows
-            if scene.is_in_shadow(hit.point, light.position) {
+            // Soft shadow calculation (area lights)
+            let shadow_factor = if light.radius > 0.0 {
+                scene.get_shadow_factor(hit.point, light, 16) // 16 samples for soft shadows
+            } else {
+                // Hard shadow for point lights
+                if scene.is_in_shadow(hit.point, light.position) {
+                    0.0
+                } else {
+                    1.0
+                }
+            };
+
+            if shadow_factor <= 0.0 {
                 continue;
             }
 
-            // Improved diffuse lighting calculation
+            // Diffuse lighting (Lambertian)
             let diffuse = hit.normal.dot(light_dir_norm).max(0.0);
-            // Better distance attenuation
-            let attenuation = 1.0 / (1.0 + 0.1 * distance + 0.01 * distance * distance);
-            let light_intensity = light.intensity * attenuation * diffuse;
+            
+            // Specular highlights (Phong model)
+            let view_dir = -ray.direction.normalize();
+            let reflect_dir = light_dir_norm.reflect(hit.normal);
+            let specular = view_dir.dot(reflect_dir).max(0.0);
+            let shininess = 32.0; // Material shininess
+            let specular_intensity = specular.powf(shininess) * 0.5; // 50% specular contribution
+            
+            // Better distance attenuation (realistic falloff)
+            let attenuation = 1.0 / (1.0 + 0.09 * distance + 0.032 * distance * distance);
+            let light_intensity = light.intensity * attenuation;
+            
+            // Combine diffuse and specular
+            let total_light = (diffuse + specular_intensity) * light_intensity * shadow_factor;
             
             // Normalize light color contribution (0-1 range)
-            let light_factor = light_intensity / 255.0;
+            let light_factor = total_light / 255.0;
             let light_contribution = light.color * light_factor;
 
             // Add light contribution to color (component-wise)

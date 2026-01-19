@@ -6,6 +6,7 @@ pub struct Light {
     pub position: Point3,
     pub intensity: f64,
     pub color: Color,
+    pub radius: f64, // For soft shadows (area light)
 }
 
 impl Light {
@@ -14,11 +15,25 @@ impl Light {
             position,
             intensity,
             color,
+            radius: 0.0, // Point light by default
         }
     }
 
     pub fn white(position: Point3, intensity: f64) -> Self {
         Self::new(position, intensity, Color::rgb(255.0, 255.0, 255.0))
+    }
+
+    pub fn area_light(position: Point3, intensity: f64, color: Color, radius: f64) -> Self {
+        Self {
+            position,
+            intensity,
+            color,
+            radius,
+        }
+    }
+
+    pub fn white_area(position: Point3, intensity: f64, radius: f64) -> Self {
+        Self::area_light(position, intensity, Color::rgb(255.0, 255.0, 255.0), radius)
     }
 }
 
@@ -90,13 +105,72 @@ impl Scene {
     pub fn is_in_shadow(&self, point: Point3, light_pos: Point3) -> bool {
         let direction = light_pos - point;
         let distance = direction.length();
-        let shadow_ray = Ray::new(point + direction.normalize() * 0.001, direction.normalize());
+        // Better shadow bias to prevent shadow acne
+        let bias = 0.0001;
+        let shadow_ray = Ray::new(point + direction.normalize() * bias, direction.normalize());
 
-        if let Some(hit) = self.hit(&shadow_ray, 0.001, distance - 0.001) {
+        if let Some(hit) = self.hit(&shadow_ray, bias, distance - bias) {
             hit.t < distance
         } else {
             false
         }
+    }
+
+    // Soft shadow calculation for area lights
+    pub fn get_shadow_factor(&self, point: Point3, light: &Light, samples: usize) -> f64 {
+        if light.radius <= 0.0 {
+            // Point light - hard shadow
+            return if self.is_in_shadow(point, light.position) { 0.0 } else { 1.0 };
+        }
+
+        // Area light - soft shadow with better sampling
+        let mut unblocked = 0.0;
+        
+        // Use point position as seed for consistent sampling
+        let seed = ((point.x * 73856093.0) as u64) ^ 
+                   ((point.y * 19349663.0) as u64) ^ 
+                   ((point.z * 83492791.0) as u64);
+        
+        // Simple hash function for pseudo-random
+        let hash = |n: u64| -> u64 {
+            let mut x = n;
+            x ^= x >> 33;
+            x = x.wrapping_mul(0xff51afd7ed558ccd);
+            x ^= x >> 33;
+            x = x.wrapping_mul(0xc4ceb9fe1a85ec53);
+            x ^= x >> 33;
+            x
+        };
+
+        // Build coordinate system for light disk
+        let to_light = (light.position - point).normalize();
+        let up = if to_light.y.abs() < 0.9 {
+            Vec3::new(0.0, 1.0, 0.0)
+        } else {
+            Vec3::new(1.0, 0.0, 0.0)
+        };
+        let right = to_light.cross(up).normalize();
+        let up_rot = right.cross(to_light).normalize();
+
+        for i in 0..samples {
+            let rng = hash(seed.wrapping_add(i as u64));
+            
+            // Generate random point on light disk (uniform distribution)
+            let angle = (rng as f64 / u64::MAX as f64) * 2.0 * std::f64::consts::PI;
+            let rng2 = hash(rng.wrapping_add(1));
+            let radius_factor = ((rng2 as f64 / u64::MAX as f64)).sqrt(); // sqrt for uniform disk
+            
+            let offset = right * (angle.cos() * light.radius * radius_factor) +
+                        up_rot * (angle.sin() * light.radius * radius_factor);
+            
+            let light_sample = light.position + offset;
+            
+            if !self.is_in_shadow(point, light_sample) {
+                unblocked += 1.0;
+            }
+        }
+        
+        unblocked / samples as f64
     }
 }
 

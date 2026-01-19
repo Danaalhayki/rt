@@ -211,55 +211,108 @@ impl Cylinder {
 
 impl Hittable for Cylinder {
     fn hit(&self, ray: &Ray, t_min: f64, t_max: f64) -> Option<HitRecord> {
+        let mut closest_hit: Option<HitRecord> = None;
+        let mut closest_t = t_max;
+
+        // Calculate cylinder bounds
+        let half_height = self.height / 2.0;
+        let bottom_center = self.center - self.axis * half_height;
+        let top_center = self.center + self.axis * half_height;
+
+        // Test curved side surface
         let oc = ray.origin - self.center;
         let a = ray.direction - self.axis * ray.direction.dot(self.axis);
         let b = oc - self.axis * oc.dot(self.axis);
         let c = b;
 
         let a_len_sq = a.length_squared();
-        let half_b = a.dot(c);
-        let c_len_sq = c.length_squared();
-        let discriminant = half_b * half_b - a_len_sq * (c_len_sq - self.radius * self.radius);
+        if a_len_sq > 1e-6 {
+            let half_b = a.dot(c);
+            let c_len_sq = c.length_squared();
+            let discriminant = half_b * half_b - a_len_sq * (c_len_sq - self.radius * self.radius);
 
-        if discriminant < 0.0 {
-            return None;
-        }
-
-        let sqrtd = discriminant.sqrt();
-        let mut t = (-half_b - sqrtd) / a_len_sq;
-        
-        if t < t_min || t > t_max {
-            t = (-half_b + sqrtd) / a_len_sq;
-            if t < t_min || t > t_max {
-                return None;
+            if discriminant >= 0.0 {
+                let sqrtd = discriminant.sqrt();
+                let mut t = (-half_b - sqrtd) / a_len_sq;
+                
+                if t < t_min || t > closest_t {
+                    t = (-half_b + sqrtd) / a_len_sq;
+                }
+                
+                if t >= t_min && t <= closest_t {
+                    let point = ray.at(t);
+                    let dist_along_axis = (point - self.center).dot(self.axis);
+                    
+                    // Check if point is within height bounds
+                    if dist_along_axis >= -half_height - 0.001 && dist_along_axis <= half_height + 0.001 {
+                        let point_on_axis = self.center + self.axis * dist_along_axis;
+                        let dist_from_center = (point - point_on_axis).length();
+                        
+                        if dist_from_center <= self.radius + 0.001 {
+                            let normal = (point - point_on_axis).normalize();
+                            let hit = HitRecord::new(
+                                point,
+                                normal,
+                                t,
+                                ray,
+                                self.color,
+                                self.material,
+                            );
+                            closest_t = t;
+                            closest_hit = Some(hit);
+                        }
+                    }
+                }
             }
         }
 
-        let point = ray.at(t);
-        let point_on_axis = self.center + self.axis * (point - self.center).dot(self.axis);
-        let dist_from_center = (point - point_on_axis).length();
-        
-        // Check if point is within radius (with small epsilon for floating point errors)
-        if dist_from_center > self.radius + 0.001 {
-            return None;
+        // Test bottom cap (disk)
+        let bottom_normal = -self.axis;
+        let denom_bottom = bottom_normal.dot(ray.direction);
+        if denom_bottom.abs() > 1e-6 {
+            let t_bottom = (bottom_center - ray.origin).dot(bottom_normal) / denom_bottom;
+            if t_bottom >= t_min && t_bottom < closest_t {
+                let point = ray.at(t_bottom);
+                let dist_from_bottom_center = (point - bottom_center).length();
+                if dist_from_bottom_center <= self.radius + 0.001 {
+                    let hit = HitRecord::new(
+                        point,
+                        bottom_normal,
+                        t_bottom,
+                        ray,
+                        self.color,
+                        self.material,
+                    );
+                    closest_t = t_bottom;
+                    closest_hit = Some(hit);
+                }
+            }
         }
 
-        // Check if point is within height bounds
-        let dist_along_axis = (point - self.center).dot(self.axis);
-        if dist_along_axis < -0.001 || dist_along_axis > self.height + 0.001 {
-            return None;
+        // Test top cap (disk)
+        let top_normal = self.axis;
+        let denom_top = top_normal.dot(ray.direction);
+        if denom_top.abs() > 1e-6 {
+            let t_top = (top_center - ray.origin).dot(top_normal) / denom_top;
+            if t_top >= t_min && t_top < closest_t {
+                let point = ray.at(t_top);
+                let dist_from_top_center = (point - top_center).length();
+                if dist_from_top_center <= self.radius + 0.001 {
+                    let hit = HitRecord::new(
+                        point,
+                        top_normal,
+                        t_top,
+                        ray,
+                        self.color,
+                        self.material,
+                    );
+                    closest_t = t_top;
+                    closest_hit = Some(hit);
+                }
+            }
         }
 
-        let normal = (point - point_on_axis).normalize();
-        
-        Some(HitRecord::new(
-            point,
-            normal,
-            t,
-            ray,
-            self.color,
-            self.material,
-        ))
+        closest_hit
     }
 }
 

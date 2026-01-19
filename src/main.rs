@@ -46,17 +46,26 @@ struct Args {
 fn create_scene_1() -> (Scene, Camera) {
     let mut scene = Scene::new();
     
-    // Enhanced sphere with vibrant red color
+    // Floor plane for the sphere to cast shadow on
+    scene.add_plane(
+        Point3::new(0.0, -2.0, 0.0),
+        Vec3::new(0.0, 1.0, 0.0),
+        Color::rgb(230.0, 230.0, 235.0),
+        Material::diffuse(Color::rgb(230.0, 230.0, 235.0)),
+    );
+    
+    // Attractive coral rose sphere - warm and vibrant (sitting on floor)
+    // Floor is at y = -2.0, sphere radius = 1.0, so center at y = -2.0 + 1.0 = -1.0
     scene.add_sphere(
-        Point3::new(0.0, 0.0, 0.0),
+        Point3::new(0.0, -1.0, 0.0),
         1.0,
-        Color::rgb(255.0, 80.0, 80.0),
-        Material::diffuse(Color::rgb(255.0, 80.0, 80.0)),
+        Color::rgb(255.0, 110.0, 125.0),
+        Material::diffuse(Color::rgb(255.0, 110.0, 125.0)),
     );
 
-    // Multiple lights for better illumination
-    scene.add_light(Light::white(Point3::new(4.0, 4.0, -4.0), 3.0));
-    scene.add_light(Light::white(Point3::new(-2.0, 3.0, -3.0), 1.5));
+    // Area lights positioned to create visible shadow on the floor
+    scene.add_light(Light::white_area(Point3::new(4.0, 4.0, -4.0), 3.0, 0.5));
+    scene.add_light(Light::white_area(Point3::new(-2.0, 3.0, -3.0), 1.5, 0.3));
     scene.set_ambient_light(0.25);
 
     let camera = Camera::new(
@@ -73,32 +82,36 @@ fn create_scene_1() -> (Scene, Camera) {
 fn create_scene_2() -> (Scene, Camera) {
     let mut scene = Scene::new();
     
-    // Enhanced floor with better color
+    // Consistent attractive floor - light neutral grey
     scene.add_plane(
         Point3::new(0.0, -2.0, 0.0),
         Vec3::new(0.0, 1.0, 0.0),
-        Color::rgb(200.0, 200.0, 210.0),
-        Material::diffuse(Color::rgb(200.0, 200.0, 210.0)),
+        Color::rgb(230.0, 230.0, 235.0),
+        Material::diffuse(Color::rgb(230.0, 230.0, 235.0)),
     );
 
-    // Enhanced cube with vibrant blue color
+    // Rich vibrant blue cube - cool and attractive
     scene.add_cube(
         Point3::new(0.0, 0.0, 0.0),
         1.5,
-        Color::rgb(70.0, 130.0, 255.0),
-        Material::diffuse(Color::rgb(70.0, 130.0, 255.0)),
+        Color::rgb(60.0, 150.0, 255.0),
+        Material::diffuse(Color::rgb(60.0, 150.0, 255.0)),
     );
 
-    // Lower brightness but clearer with better positioned light
-    scene.add_light(Light::white(Point3::new(3.5, 3.5, -3.5), 1.2));
-    scene.add_light(Light::white(Point3::new(-2.0, 2.5, -2.5), 0.6));
-    scene.set_ambient_light(0.18);
+    // Enhanced lighting to make cube edges more visible
+    // Multiple lights at different angles create contrast between faces
+    scene.add_light(Light::white_area(Point3::new(5.0, 5.0, -4.0), 1.5, 0.3));  // Main light from front-right-top
+    scene.add_light(Light::white_area(Point3::new(-4.0, 4.0, 3.0), 0.8, 0.3)); // Fill light from back-left
+    scene.add_light(Light::white_area(Point3::new(0.0, 5.0, 0.0), 0.5, 0.2));   // Top light for edge definition
+    scene.set_ambient_light(0.15);  // Slightly lower ambient for better contrast
 
+    // Camera positioned at optimal angle to show cube edges clearly
+    // View from side and above to reveal multiple faces and their edges
     let camera = Camera::new(
-        Point3::new(0.0, 0.0, -5.0),
-        Point3::new(0.0, 0.0, 0.0),
-        Vec3::new(0.0, 1.0, 0.0),
-        90.0,
+        Point3::new(4.0, 2.0, -4.5),  // Camera further right and higher for better edge visibility
+        Point3::new(0.0, 0.0, 0.0),   // Looking at cube center
+        Vec3::new(0.0, 1.0, 0.0),     // Up vector
+        70.0,                          // Narrower FOV to focus on cube and show edges better
         4.0 / 3.0,
     );
 
@@ -108,43 +121,46 @@ fn create_scene_2() -> (Scene, Camera) {
 fn create_scene_3() -> (Scene, Camera) {
     let mut scene = Scene::new();
     
-    // Enhanced floor with lighter, clearer color
+    // Consistent attractive floor - light neutral grey
     scene.add_plane(
         Point3::new(0.0, -2.0, 0.0),
         Vec3::new(0.0, 1.0, 0.0),
-        Color::rgb(220.0, 220.0, 225.0),
-        Material::diffuse(Color::rgb(220.0, 220.0, 225.0)),
+        Color::rgb(230.0, 230.0, 235.0),
+        Material::diffuse(Color::rgb(230.0, 230.0, 235.0)),
     );
 
-    // Enhanced sphere - vibrant coral red
+    // Attractive coral rose sphere (sitting on floor) - consistent with scene 1
+    // Floor is at y = -2.0, sphere radius = 1.0, so center at y = -2.0 + 1.0 = -1.0
     scene.add_sphere(
-        Point3::new(-2.0, 0.0, 0.0),
+        Point3::new(-2.0, -1.0, 0.0),
         1.0,
-        Color::rgb(255.0, 90.0, 90.0),
-        Material::diffuse(Color::rgb(255.0, 90.0, 90.0)),
+        Color::rgb(255.0, 110.0, 125.0),
+        Material::diffuse(Color::rgb(255.0, 110.0, 125.0)),
     );
 
-    // Enhanced cube - bright blue
+    // Rich vibrant blue cube (sitting on floor) - consistent with scene 2
+    // Floor is at y = -2.0, cube size = 1.5, so center at y = -2.0 + 0.75 = -1.25
     scene.add_cube(
-        Point3::new(2.0, 0.0, 0.0),
+        Point3::new(2.0, -1.25, 0.0),
         1.5,
-        Color::rgb(80.0, 140.0, 255.0),
-        Material::diffuse(Color::rgb(80.0, 140.0, 255.0)),
+        Color::rgb(60.0, 150.0, 255.0),
+        Material::diffuse(Color::rgb(60.0, 150.0, 255.0)),
     );
 
-    // Enhanced cylinder - vibrant green
+    // Attractive amber gold cylinder (sitting on floor) - warm complementary color
+    // Floor is at y = -2.0, cylinder height = 2.0, so center at y = -2.0 + 1.0 = -1.0
     scene.add_cylinder(
-        Point3::new(0.0, 0.0, 2.0),
+        Point3::new(0.0, -1.0, 2.0),
         Vec3::new(0.0, 1.0, 0.0),
         0.8,
         2.0,
-        Color::rgb(100.0, 220.0, 120.0),
-        Material::diffuse(Color::rgb(100.0, 220.0, 120.0)),
+        Color::rgb(255.0, 180.0, 80.0),
+        Material::diffuse(Color::rgb(255.0, 180.0, 80.0)),
     );
 
-    // Multiple lights for better clarity and shadows
-    scene.add_light(Light::white(Point3::new(4.0, 4.0, -4.0), 3.0));
-    scene.add_light(Light::white(Point3::new(-3.0, 3.0, -3.0), 1.8));
+    // Area lights for soft shadows and better clarity
+    scene.add_light(Light::white_area(Point3::new(4.0, 4.0, -4.0), 3.0, 0.6));
+    scene.add_light(Light::white_area(Point3::new(-3.0, 3.0, -3.0), 1.8, 0.4));
     scene.set_ambient_light(0.25);
 
     let camera = Camera::new(
@@ -161,43 +177,46 @@ fn create_scene_3() -> (Scene, Camera) {
 fn create_scene_4() -> (Scene, Camera) {
     let mut scene = Scene::new();
     
-    // Enhanced floor with lighter, clearer color
+    // Consistent attractive floor - light neutral grey
     scene.add_plane(
         Point3::new(0.0, -2.0, 0.0),
         Vec3::new(0.0, 1.0, 0.0),
-        Color::rgb(220.0, 220.0, 225.0),
-        Material::diffuse(Color::rgb(220.0, 220.0, 225.0)),
+        Color::rgb(230.0, 230.0, 235.0),
+        Material::diffuse(Color::rgb(230.0, 230.0, 235.0)),
     );
 
-    // Enhanced sphere - vibrant coral red
+    // Attractive coral rose sphere (sitting on floor) - consistent with scene 1
+    // Floor is at y = -2.0, sphere radius = 1.0, so center at y = -2.0 + 1.0 = -1.0
     scene.add_sphere(
-        Point3::new(-2.0, 0.0, 0.0),
+        Point3::new(-2.0, -1.0, 0.0),
         1.0,
-        Color::rgb(255.0, 90.0, 90.0),
-        Material::diffuse(Color::rgb(255.0, 90.0, 90.0)),
+        Color::rgb(255.0, 110.0, 125.0),
+        Material::diffuse(Color::rgb(255.0, 110.0, 125.0)),
     );
 
-    // Enhanced cube - bright blue
+    // Rich vibrant blue cube (sitting on floor) - consistent with scene 2
+    // Floor is at y = -2.0, cube size = 1.5, so center at y = -2.0 + 0.75 = -1.25
     scene.add_cube(
-        Point3::new(2.0, 0.0, 0.0),
+        Point3::new(2.0, -1.25, 0.0),
         1.5,
-        Color::rgb(80.0, 140.0, 255.0),
-        Material::diffuse(Color::rgb(80.0, 140.0, 255.0)),
+        Color::rgb(60.0, 150.0, 255.0),
+        Material::diffuse(Color::rgb(60.0, 150.0, 255.0)),
     );
 
-    // Enhanced cylinder - vibrant green
+    // Attractive amber gold cylinder (sitting on floor) - warm complementary color
+    // Floor is at y = -2.0, cylinder height = 2.0, so center at y = -2.0 + 1.0 = -1.0
     scene.add_cylinder(
-        Point3::new(0.0, 0.0, 2.0),
+        Point3::new(0.0, -1.0, 2.0),
         Vec3::new(0.0, 1.0, 0.0),
         0.8,
         2.0,
-        Color::rgb(100.0, 220.0, 120.0),
-        Material::diffuse(Color::rgb(100.0, 220.0, 120.0)),
+        Color::rgb(255.0, 180.0, 80.0),
+        Material::diffuse(Color::rgb(255.0, 180.0, 80.0)),
     );
 
-    // Multiple lights for better clarity and shadows
-    scene.add_light(Light::white(Point3::new(4.0, 4.0, -4.0), 3.0));
-    scene.add_light(Light::white(Point3::new(-3.0, 3.0, -3.0), 1.8));
+    // Area lights for soft shadows and better clarity
+    scene.add_light(Light::white_area(Point3::new(4.0, 4.0, -4.0), 3.0, 0.6));
+    scene.add_light(Light::white_area(Point3::new(-3.0, 3.0, -3.0), 1.8, 0.4));
     scene.set_ambient_light(0.25);
 
     // Different camera position - better angle
@@ -212,52 +231,146 @@ fn create_scene_4() -> (Scene, Camera) {
     (scene, camera)
 }
 
-fn create_scene_with_bonus() -> (Scene, Camera) {
+// Helper function to create the base scene with all objects (same as scene 3/4)
+fn create_base_scene() -> Scene {
     let mut scene = Scene::new();
     
-    // Enhanced floor
+    // Consistent attractive floor - light neutral grey
     scene.add_plane(
         Point3::new(0.0, -2.0, 0.0),
         Vec3::new(0.0, 1.0, 0.0),
-        Color::rgb(220.0, 220.0, 225.0),
-        Material::diffuse(Color::rgb(220.0, 220.0, 225.0)),
+        Color::rgb(230.0, 230.0, 235.0),
+        Material::diffuse(Color::rgb(230.0, 230.0, 235.0)),
     );
 
-    // Enhanced reflective sphere - brighter mirror
+    // Attractive coral rose sphere (sitting on floor)
+    scene.add_sphere(
+        Point3::new(-2.0, -1.0, 0.0),
+        1.0,
+        Color::rgb(255.0, 110.0, 125.0),
+        Material::diffuse(Color::rgb(255.0, 110.0, 125.0)),
+    );
+
+    // Rich vibrant blue cube (sitting on floor)
+    scene.add_cube(
+        Point3::new(2.0, -1.25, 0.0),
+        1.5,
+        Color::rgb(60.0, 150.0, 255.0),
+        Material::diffuse(Color::rgb(60.0, 150.0, 255.0)),
+    );
+
+    // Attractive amber gold cylinder (sitting on floor)
+    scene.add_cylinder(
+        Point3::new(0.0, -1.0, 2.0),
+        Vec3::new(0.0, 1.0, 0.0),
+        0.8,
+        2.0,
+        Color::rgb(255.0, 180.0, 80.0),
+        Material::diffuse(Color::rgb(255.0, 180.0, 80.0)),
+    );
+
+    // Area lights for soft shadows and better clarity
+    scene.add_light(Light::white_area(Point3::new(4.0, 4.0, -4.0), 3.0, 0.6));
+    scene.add_light(Light::white_area(Point3::new(-3.0, 3.0, -3.0), 1.8, 0.4));
+    scene.set_ambient_light(0.25);
+    
+    scene
+}
+
+fn create_scene_5() -> (Scene, Camera) {
+    // Same scene as scene 4, but camera from top
+    let scene = create_base_scene();
+    
+    // Camera from top looking down
+    let camera = Camera::new(
+        Point3::new(0.0, 6.0, 0.0),  // High above, looking down
+        Point3::new(0.0, 0.0, 0.0),  // Looking at scene center
+        Vec3::new(0.0, 0.0, -1.0),   // Up vector pointing in -Z direction for top view
+        90.0,
+        4.0 / 3.0,
+    );
+
+    (scene, camera)
+}
+
+fn create_scene_6() -> (Scene, Camera) {
+    // Same scene as scene 4, but camera from right
+    let scene = create_base_scene();
+    
+    // Camera from right side
+    let camera = Camera::new(
+        Point3::new(6.0, 1.0, 0.0),  // To the right, eye level
+        Point3::new(0.0, 0.0, 0.0),   // Looking at scene center
+        Vec3::new(0.0, 1.0, 0.0),     // Up vector
+        90.0,
+        4.0 / 3.0,
+    );
+
+    (scene, camera)
+}
+
+fn create_scene_7() -> (Scene, Camera) {
+    // Same scene as scene 4, but camera from left
+    let scene = create_base_scene();
+    
+    // Camera from left side
+    let camera = Camera::new(
+        Point3::new(-6.0, 1.0, 0.0),  // To the left, eye level
+        Point3::new(0.0, 0.0, 0.0),   // Looking at scene center
+        Vec3::new(0.0, 1.0, 0.0),     // Up vector
+        90.0,
+        4.0 / 3.0,
+    );
+
+    (scene, camera)
+}
+
+fn create_scene_with_bonus() -> (Scene, Camera) {
+    let mut scene = Scene::new();
+    
+    // Consistent attractive floor - light neutral grey
+    scene.add_plane(
+        Point3::new(0.0, -2.0, 0.0),
+        Vec3::new(0.0, 1.0, 0.0),
+        Color::rgb(230.0, 230.0, 235.0),
+        Material::diffuse(Color::rgb(230.0, 230.0, 235.0)),
+    );
+
+    // Attractive reflective sphere - bright mirror with slight warm tint
     scene.add_sphere(
         Point3::new(-2.0, 0.0, 0.0),
         1.0,
-        Color::rgb(240.0, 240.0, 250.0),
-        Material::reflective(Color::rgb(240.0, 240.0, 250.0), 0.85),
+        Color::rgb(245.0, 245.0, 250.0),
+        Material::reflective(Color::rgb(245.0, 245.0, 250.0), 0.85),
     );
 
-    // Enhanced refractive sphere - clearer glass with better color
+    // Attractive refractive sphere - clear glass with cool blue tint
     scene.add_sphere(
         Point3::new(2.0, 0.0, 0.0),
         1.0,
-        Color::rgb(180.0, 220.0, 255.0),
-        Material::refractive(Color::rgb(180.0, 220.0, 255.0), 1.5),
+        Color::rgb(200.0, 230.0, 255.0),
+        Material::refractive(Color::rgb(200.0, 230.0, 255.0), 1.5),
     );
 
-    // Enhanced cube - vibrant purple
+    // Attractive amber gold cube - warm complementary color
     scene.add_cube(
         Point3::new(0.0, 0.0, 2.0),
         1.5,
-        Color::rgb(180.0, 120.0, 255.0),
-        Material::diffuse(Color::rgb(180.0, 120.0, 255.0)),
+        Color::rgb(255.0, 180.0, 80.0),
+        Material::diffuse(Color::rgb(255.0, 180.0, 80.0)),
     );
 
-    // Additional colored sphere for reflections/refractions to show
+    // Additional coral rose sphere for reflections/refractions - consistent palette
     scene.add_sphere(
         Point3::new(0.0, 2.5, 1.0),
         0.6,
-        Color::rgb(255.0, 150.0, 100.0),
-        Material::diffuse(Color::rgb(255.0, 150.0, 100.0)),
+        Color::rgb(255.0, 110.0, 125.0),
+        Material::diffuse(Color::rgb(255.0, 110.0, 125.0)),
     );
 
-    // Multiple lights for better clarity
-    scene.add_light(Light::white(Point3::new(4.0, 4.0, -4.0), 3.0));
-    scene.add_light(Light::white(Point3::new(-3.0, 3.0, -3.0), 2.0));
+    // Area lights for soft shadows and better clarity
+    scene.add_light(Light::white_area(Point3::new(4.0, 4.0, -4.0), 3.0, 0.6));
+    scene.add_light(Light::white_area(Point3::new(-3.0, 3.0, -3.0), 2.0, 0.4));
     scene.set_ambient_light(0.25);
 
     let camera = Camera::new(
@@ -279,9 +392,17 @@ fn main() {
         2 => create_scene_2(),
         3 => create_scene_3(),
         4 => create_scene_4(),
-        5 => create_scene_with_bonus(),
+        5 => create_scene_5(),
+        6 => create_scene_6(),
+        7 => create_scene_7(),
+        8 => create_scene_with_bonus(),
         _ => {
-            eprintln!("Invalid scene number. Use 1-5.");
+            eprintln!("Invalid scene number. Use 1-8.");
+            eprintln!("  Scenes 1-4: Required scenes");
+            eprintln!("  Scene 5: Top view");
+            eprintln!("  Scene 6: Right view");
+            eprintln!("  Scene 7: Left view");
+            eprintln!("  Scene 8: Bonus scene (reflection/refraction)");
             std::process::exit(1);
         }
     };
