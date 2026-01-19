@@ -90,28 +90,26 @@ fn create_scene_2() -> (Scene, Camera) {
         Material::diffuse(Color::rgb(230.0, 230.0, 235.0)),
     );
 
-    // Rich vibrant blue cube - cool and attractive
+    // Rich vibrant blue cube - same as scene 3 (sitting on floor)
+    // Floor is at y = -2.0, cube size = 1.5, so center at y = -2.0 + 0.75 = -1.25
     scene.add_cube(
-        Point3::new(0.0, 0.0, 0.0),
+        Point3::new(0.0, -1.25, 0.0),
         1.5,
         Color::rgb(60.0, 150.0, 255.0),
         Material::diffuse(Color::rgb(60.0, 150.0, 255.0)),
     );
 
-    // Enhanced lighting to make cube edges more visible
-    // Multiple lights at different angles create contrast between faces
-    scene.add_light(Light::white_area(Point3::new(5.0, 5.0, -4.0), 1.5, 0.3));  // Main light from front-right-top
-    scene.add_light(Light::white_area(Point3::new(-4.0, 4.0, 3.0), 0.8, 0.3)); // Fill light from back-left
-    scene.add_light(Light::white_area(Point3::new(0.0, 5.0, 0.0), 0.5, 0.2));   // Top light for edge definition
-    scene.set_ambient_light(0.15);  // Slightly lower ambient for better contrast
+    // Same lighting setup as scene 3 for consistent appearance
+    scene.add_light(Light::white_area(Point3::new(4.0, 4.0, -4.0), 3.0, 0.6));
+    scene.add_light(Light::white_area(Point3::new(-3.0, 3.0, -3.0), 1.8, 0.4));
+    scene.set_ambient_light(0.25);
 
-    // Camera positioned at optimal angle to show cube edges clearly
-    // View from side and above to reveal multiple faces and their edges
+    // Same camera setup as scene 3 for consistent view
     let camera = Camera::new(
-        Point3::new(4.0, 2.0, -4.5),  // Camera further right and higher for better edge visibility
-        Point3::new(0.0, 0.0, 0.0),   // Looking at cube center
-        Vec3::new(0.0, 1.0, 0.0),     // Up vector
-        70.0,                          // Narrower FOV to focus on cube and show edges better
+        Point3::new(0.0, 0.0, -5.0),
+        Point3::new(0.0, 0.0, 0.0),
+        Vec3::new(0.0, 1.0, 0.0),
+        90.0,
         4.0 / 3.0,
     );
 
@@ -325,64 +323,6 @@ fn create_scene_7() -> (Scene, Camera) {
     (scene, camera)
 }
 
-fn create_scene_with_bonus() -> (Scene, Camera) {
-    let mut scene = Scene::new();
-    
-    // Consistent attractive floor - light neutral grey
-    scene.add_plane(
-        Point3::new(0.0, -2.0, 0.0),
-        Vec3::new(0.0, 1.0, 0.0),
-        Color::rgb(230.0, 230.0, 235.0),
-        Material::diffuse(Color::rgb(230.0, 230.0, 235.0)),
-    );
-
-    // Attractive reflective sphere - bright mirror with slight warm tint
-    scene.add_sphere(
-        Point3::new(-2.0, 0.0, 0.0),
-        1.0,
-        Color::rgb(245.0, 245.0, 250.0),
-        Material::reflective(Color::rgb(245.0, 245.0, 250.0), 0.85),
-    );
-
-    // Attractive refractive sphere - clear glass with cool blue tint
-    scene.add_sphere(
-        Point3::new(2.0, 0.0, 0.0),
-        1.0,
-        Color::rgb(200.0, 230.0, 255.0),
-        Material::refractive(Color::rgb(200.0, 230.0, 255.0), 1.5),
-    );
-
-    // Attractive amber gold cube - warm complementary color
-    scene.add_cube(
-        Point3::new(0.0, 0.0, 2.0),
-        1.5,
-        Color::rgb(255.0, 180.0, 80.0),
-        Material::diffuse(Color::rgb(255.0, 180.0, 80.0)),
-    );
-
-    // Additional coral rose sphere for reflections/refractions - consistent palette
-    scene.add_sphere(
-        Point3::new(0.0, 2.5, 1.0),
-        0.6,
-        Color::rgb(255.0, 110.0, 125.0),
-        Material::diffuse(Color::rgb(255.0, 110.0, 125.0)),
-    );
-
-    // Area lights for soft shadows and better clarity
-    scene.add_light(Light::white_area(Point3::new(4.0, 4.0, -4.0), 3.0, 0.6));
-    scene.add_light(Light::white_area(Point3::new(-3.0, 3.0, -3.0), 2.0, 0.4));
-    scene.set_ambient_light(0.25);
-
-    let camera = Camera::new(
-        Point3::new(0.0, 0.0, -5.0),
-        Point3::new(0.0, 0.0, 0.0),
-        Vec3::new(0.0, 1.0, 0.0),
-        90.0,
-        4.0 / 3.0,
-    );
-
-    (scene, camera)
-}
 
 fn main() {
     let args = Args::parse();
@@ -395,14 +335,12 @@ fn main() {
         5 => create_scene_5(),
         6 => create_scene_6(),
         7 => create_scene_7(),
-        8 => create_scene_with_bonus(),
         _ => {
-            eprintln!("Invalid scene number. Use 1-8.");
+            eprintln!("Invalid scene number. Use 1-7.");
             eprintln!("  Scenes 1-4: Required scenes");
-            eprintln!("  Scene 5: Top view");
-            eprintln!("  Scene 6: Right view");
-            eprintln!("  Scene 7: Left view");
-            eprintln!("  Scene 8: Bonus scene (reflection/refraction)");
+            eprintln!("  Scene 5: Top view (all objects)");
+            eprintln!("  Scene 6: Right view (all objects)");
+            eprintln!("  Scene 7: Left view (all objects)");
             std::process::exit(1);
         }
     };
